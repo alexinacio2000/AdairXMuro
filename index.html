@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Adair x Muro</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #222;
+      border: 4px solid white;
+    }
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 24px;
+      font-family: Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">Adair x Muro | Vidas: 3</div>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Carregar imagens
+    const playerImg = new Image();
+    playerImg.src = "player.png";
+    const wallImg = new Image();
+    wallImg.src = "wall.png";
+    const policeImg = new Image();
+    policeImg.src = "police.png";
+    const animalImg = new Image();
+    animalImg.src = "animal.png";
+
+    // Jogador
+    const player = { x: 180, y: 500, width: 40, height: 40, speed: 5 };
+    let lives = 3;
+    let obstacles = [];
+    let keys = {};
+
+    document.addEventListener("keydown", e => keys[e.key] = true);
+    document.addEventListener("keyup", e => keys[e.key] = false);
+
+    function spawnObstacle() {
+      const types = ["wall", "police", "animal"];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const img = type === "wall" ? wallImg : type === "police" ? policeImg : animalImg;
+      obstacles.push({
+        x: Math.random() * (canvas.width - 40),
+        y: -40,
+        width: 40,
+        height: 40,
+        type,
+        img
+      });
+    }
+
+    function update() {
+      // Movimentação
+      if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+      if (keys["ArrowRight"] && player.x < canvas.width - player.width) player.x += player.speed;
+
+      // Obstáculos descendo
+      obstacles.forEach(o => o.y += 3);
+
+      // Colisão
+      obstacles = obstacles.filter(o => {
+        if (
+          player.x < o.x + o.width &&
+          player.x + player.width > o.x &&
+          player.y < o.y + o.height &&
+          player.y + player.height > o.y
+        ) {
+          if (o.type !== "wall") {
+            lives--;
+            document.getElementById("hud").innerText = `Adair x Muro | Vidas: ${lives}`;
+            if (lives <= 0) {
+              alert("Game Over! 😢");
+              document.location.reload();
+            }
+          }
+          return false;
+        }
+        return o.y < canvas.height;
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(playerImg, player.x, player.y, player.width, player.height);
+      obstacles.forEach(o => ctx.drawImage(o.img, o.x, o.y, o.width, o.height));
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    setInterval(spawnObstacle, 1500);
+    gameLoop();
+  </script>
+</body>
+</html>
